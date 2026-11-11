@@ -395,8 +395,9 @@
   text-align: start;
 }
 .branch-row.on {
-  border-color: var(--gold-line);
+  border-color: var(--gold);
   background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1px var(--gold);
 }
 .branch-row .bi {
   width: 40px;
@@ -530,6 +531,7 @@
 .choice.on {
   border-color: var(--gold);
   background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1px var(--gold);
 }
 .choice .ci {
   width: 48px;
@@ -640,6 +642,7 @@
 .pick.on {
   border-color: var(--gold);
   background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1px var(--gold);
 }
 .pick.on .tick {
   background: var(--gold);
@@ -667,6 +670,7 @@
 .bcard.on {
   border-color: var(--gold);
   background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1px var(--gold);
 }
 .bcard b {
   font-size: 14px;

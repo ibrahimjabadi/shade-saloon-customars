@@ -50,15 +50,15 @@
     border-radius: 7px;
   }
   [data-platform="ios"] .seg button.on {
-    background: #636366;
-    color: #fff;
+    background: var(--gold);
+    color: var(--gold-ink);
   }
   [data-theme="light"][data-platform="ios"] .seg {
     background: rgba(118, 118, 128, 0.12);
   }
   [data-theme="light"][data-platform="ios"] .seg button.on {
-    background: #fff;
-    color: var(--text);
+    background: var(--gold);
+    color: var(--gold-ink);
   }
   [data-platform="ios"] .group,
   [data-platform="ios"] .bk,
@@ -137,8 +137,8 @@
     height: 40px;
   }
   [data-platform="android"] .seg button.on {
-    background: var(--gold-soft);
-    color: var(--gold-text);
+    background: var(--gold);
+    color: var(--gold-ink);
     box-shadow: none;
   }
   [data-platform="android"] .field {

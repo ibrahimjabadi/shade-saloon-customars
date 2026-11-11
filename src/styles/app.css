@@ -5,18 +5,18 @@
 [data-theme="dark"] {
   --bg: #0a0a0b;
   --bg-2: #0f0f11;
-  --surface: #141416;
-  --surface-2: #1b1b1e;
-  --line: #26262a;
-  --line-2: #323237;
+  --surface: #161618;
+  --surface-2: #222226;
+  --line: #2f2f34;
+  --line-2: #47474e;
   --text: #f3efe6;
-  --text-2: #b9b3a8;
-  --muted: #7d786f;
+  --text-2: #cbc5ba;
+  --muted: #9a948a;
   --gold: #c9a961;
   --gold-2: #e3cb8f;
   --gold-ink: #16130c;
-  --gold-soft: rgba(201, 169, 97, 0.12);
-  --gold-line: rgba(201, 169, 97, 0.35);
+  --gold-soft: rgba(201, 169, 97, 0.16);
+  --gold-line: rgba(201, 169, 97, 0.55);
   --gold-text: #e3cb8f;
   --ok: #7fb08d;
   --ok-soft: rgba(127, 176, 141, 0.13);
@@ -391,6 +391,9 @@ main.page {
 .tabbar button.on {
   color: var(--gold-text);
 }
+.tabbar button.on:not(.book) .ic {
+  background: var(--gold-soft);
+}
 .tabbar .book .ic {
   width: 46px;
   height: 46px;
@@ -666,9 +669,9 @@ main.page {
   white-space: nowrap;
 }
 .chips button.on {
-  background: var(--gold-soft);
-  border-color: var(--gold-line);
-  color: var(--gold-text);
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--gold-ink);
 }
 .seg {
   display: flex;
@@ -686,8 +689,8 @@ main.page {
   color: var(--muted);
 }
 .seg button.on {
-  background: var(--surface-2);
-  color: var(--text);
+  background: var(--gold);
+  color: var(--gold-ink);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 .pill {

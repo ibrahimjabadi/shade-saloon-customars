@@ -222,21 +222,39 @@ function applyDoc(lang: Lang, theme: string) {
   h.lang = lang;
   h.dir = lang === "ar" ? "rtl" : "ltr";
   h.dataset.theme = theme;
+  applyAccent(accent);
 }
-/** The salon can pick its own main color (Settings > customer app). */
+/** The salon can pick its own main color (Settings > customer app). A color
+ *  that would vanish into the current theme -- the salon's near-black on the
+ *  dark background, or a very pale one on the light background -- is swapped
+ *  for ivory / ink there, so a chosen option always stands out. */
+let accent: string | undefined;
 function applyAccent(hex?: string) {
-  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return;
+  accent = hex;
+  const s = document.documentElement.style;
+  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) {
+    ["--gold", "--gold-2", "--gold-text", "--gold-soft", "--gold-line", "--gold-ink"].forEach((k) =>
+      s.removeProperty(k),
+    );
+    return;
+  }
+  const dark = document.documentElement.dataset.theme !== "light";
+  const lum = (h: string) => {
+    const n = parseInt(h.slice(1), 16);
+    return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  };
+  if (dark && lum(hex) < 0.45) hex = "#f3efe6";
+  else if (!dark && lum(hex) > 0.8) hex = "#17140e";
   const n = parseInt(hex.slice(1), 16),
     r = n >> 16,
     g = (n >> 8) & 255,
     b = n & 255;
-  const s = document.documentElement.style;
   s.setProperty("--gold", hex);
   s.setProperty("--gold-2", hex);
   s.setProperty("--gold-text", hex);
-  s.setProperty("--gold-soft", `rgba(${r},${g},${b},.12)`);
-  s.setProperty("--gold-line", `rgba(${r},${g},${b},.35)`);
-  s.setProperty("--gold-ink", (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#16130C" : "#FFFFFF");
+  s.setProperty("--gold-soft", `rgba(${r},${g},${b},.16)`);
+  s.setProperty("--gold-line", `rgba(${r},${g},${b},.55)`);
+  s.setProperty("--gold-ink", lum(hex) > 0.6 ? "#16130C" : "#FFFFFF");
 }
 
 setUnauthorizedHandler(() => {
