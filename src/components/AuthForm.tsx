@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { api, ApiError } from "../lib/api";
 import type { AuthStart } from "../lib/types";
 import { errText, useApp, useT } from "../store/app";
-import { CodeInput, Spinner } from "./ui";
+import { Spinner } from "./ui";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const COUNTRIES: [string, string, string][] = [
@@ -22,20 +22,18 @@ const COUNTRIES: [string, string, string][] = [
   ["44", "🇬🇧", "UK"],
 ];
 
-/** Sign in without a password: phone → (code to email | email needed |
- * new account) → code. A brand-new account is signed in straight away. */
+/** Sign in by phone number: a known number opens its account straight
+ * away; a new one signs up (name, optional email). */
 export function AuthForm({ onDone }: { onDone?: () => void }) {
   const t = useT();
   const { settings, signedIn, lang } = useApp();
-  const [step, setStep] = useState<"phone" | "email" | "signup" | "code">("phone");
+  const [step, setStep] = useState<"phone" | "signup">("phone");
   const [cc, setCc] = useState("962");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [consent, setConsent] = useState(false);
   const [mkt, setMkt] = useState(false);
-  const [code, setCode] = useState("");
-  const [ch, setCh] = useState({ id: "", to: "", canChange: false });
   const [msg, setMsg] = useState("");
   const [hint, setHint] = useState<{ suggestion?: string; warn?: string }>({});
   const [busy, setBusy] = useState(false);
@@ -61,34 +59,21 @@ export function AuthForm({ onDone }: { onDone?: () => void }) {
     if (r.status === "signed_in" && r.customerToken && r.account) {
       signedIn(r.customerToken, r.account);
       onDone?.();
-    } else if (r.status === "code_sent") {
-      setCh({ id: r.challengeId || "", to: r.sentTo || "", canChange: !!r.canChangeEmail });
-      setCode("");
-      setStep("code");
-    } else if (r.status === "need_email") setStep("email");
-    else {
+    } else {
       setStep("signup");
       setTimeout(() => nameRef.current?.focus(), 50);
     }
   }
-  const start = (withEmail = false) =>
-    run(async () =>
-      after(
-        await api<AuthStart>("/api/customer/auth/start", { body: { phone: full(), ...(withEmail ? { email } : {}) } }),
-      ),
-    );
+  const start = () =>
+    run(async () => after(await api<AuthStart>("/api/customer/auth/start", { body: { phone: full() } })));
 
   function submitPhone() {
     if (phone.replace(/\D/g, "").length < 7) return setMsg(t("errPhone"));
     start();
   }
-  function submitEmail() {
-    if (!EMAIL.test(email.trim())) return setMsg(t("errEmail"));
-    start(true);
-  }
   function submitSignup() {
     if (!name.trim()) return setMsg(t("errName"));
-    if (!EMAIL.test(email.trim())) return setMsg(t("errEmail"));
+    if (email.trim() && !EMAIL.test(email.trim())) return setMsg(t("errEmail"));
     if (needConsent && !consent) return setMsg(t("consentReq"));
     run(async () =>
       after(
@@ -103,16 +88,6 @@ export function AuthForm({ onDone }: { onDone?: () => void }) {
         }),
       ),
     );
-  }
-  function submitCode() {
-    if (code.length !== 6) return setMsg(t("errCode"));
-    run(async () => {
-      const r = await api<{ customerToken: string; account: AuthStart["account"] }>("/api/customer/auth/verify", {
-        body: { challengeId: ch.id, code },
-      });
-      signedIn(r.customerToken, r.account!);
-      onDone?.();
-    });
   }
   async function checkEmail() {
     setHint({});
@@ -155,7 +130,7 @@ export function AuthForm({ onDone }: { onDone?: () => void }) {
   );
   const emailField = (
     <label className="label">
-      {t("email")}
+      {t("emailOptional")}
       <div className="field">
         <input
           type="email"
@@ -219,15 +194,6 @@ export function AuthForm({ onDone }: { onDone?: () => void }) {
           {go(t("continue"), submitPhone)}
         </>
       )}
-      {step === "email" && (
-        <>
-          {phoneField}
-          <p className="muted">{ch.canChange ? t("fixEmail") : t("needEmail")}</p>
-          {emailField}
-          {go(t("sendCode"), submitEmail)}
-          {changeNumber}
-        </>
-      )}
       {step === "signup" && (
         <>
           {phoneField}
@@ -266,40 +232,6 @@ export function AuthForm({ onDone }: { onDone?: () => void }) {
           </label>
           {go(t("createAccount"), submitSignup)}
           {changeNumber}
-        </>
-      )}
-      {step === "code" && (
-        <>
-          <p className="muted">
-            {t("codeSentTo")} <b dir="ltr">{ch.to}</b>
-          </p>
-          <CodeInput
-            value={code}
-            onChange={(v) => {
-              setCode(v);
-              setMsg("");
-            }}
-            disabled={busy}
-          />
-          {go(t("confirm"), submitCode)}
-          <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-            <button type="button" className="link" disabled={busy} onClick={() => start(!!email)}>
-              {t("resend")}
-            </button>
-            {ch.canChange && (
-              <button
-                type="button"
-                className="link"
-                onClick={() => {
-                  setStep("email");
-                  setMsg("");
-                }}
-              >
-                {t("wrongEmail")}
-              </button>
-            )}
-            {changeNumber}
-          </div>
         </>
       )}
       {msg && <p className="err">{msg}</p>}

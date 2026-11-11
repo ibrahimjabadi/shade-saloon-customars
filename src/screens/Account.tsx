@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AuthForm } from "../components/AuthForm";
 import { Icon } from "../components/Icon";
-import { CodeInput, Sheet, Spinner } from "../components/ui";
+import { Sheet, Spinner } from "../components/ui";
 import { api } from "../lib/api";
 import { dayLabel, initial, money } from "../lib/format";
 import type { Account as Acc, Loyalty, Offer } from "../lib/types";
@@ -138,7 +138,6 @@ export function Account() {
       </section>
 
       {loyalty && <LoyaltyCard l={loyalty} />}
-      <Verify a={account} />
 
       {offers.length > 0 && (
         <button className="promo" onClick={() => setPanel("offers")}>
@@ -274,74 +273,6 @@ function LoyaltyCard({ l }: { l: Loyalty }) {
         </small>
       )}
     </section>
-  );
-}
-
-/** Confirm an unconfirmed email or phone with a code. */
-function Verify({ a }: { a: Acc }) {
-  const t = useT();
-  const { setAccount, say } = useApp();
-  const [ch, setCh] = useState<"email" | "phone" | null>(null);
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [hide, setHide] = useState(false);
-  const pending: ("email" | "phone")[] = [];
-  if (a.email && !a.emailVerified) pending.push("email");
-  if (!a.phoneVerified) pending.push("phone");
-  if (!pending.length || hide) return null;
-  async function send(c: "email" | "phone") {
-    setBusy(true);
-    try {
-      await api("/api/customer/verify/send", { body: { channel: c } });
-      setCh(c);
-      setCode("");
-    } catch (e) {
-      say(errText(e, t), true);
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function confirm() {
-    if (!ch || code.length < 4) return;
-    setBusy(true);
-    try {
-      const r = await api<{ account: Acc }>("/api/customer/verify/confirm", { body: { channel: ch, code } });
-      setAccount({ ...a, ...r.account });
-      setCh(null);
-      say(t("saved"));
-    } catch (e) {
-      say(errText(e, t), true);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="card verify">
-      <div className="row">
-        <Icon name="shield" size={18} />
-        <b className="grow">{t("verifyTitle")}</b>
-        <button className="icon-btn" aria-label={t("close")} onClick={() => setHide(true)}>
-          <Icon name="x" size={16} />
-        </button>
-      </div>
-      {pending.map((c) => (
-        <div key={c} className="row" style={{ marginTop: 8 }}>
-          <span className="grow muted">{c === "email" ? t("verifyEmail") : t("verifyPhone")}</span>
-          <button className="btn sm soft" disabled={busy} onClick={() => send(c)}>
-            {ch === c ? t("resend") : t("sendCode")}
-          </button>
-        </div>
-      ))}
-      {ch && (
-        <div className="stack" style={{ marginTop: 12 }}>
-          <small className="muted">{t("codeHint")}</small>
-          <CodeInput value={code} onChange={setCode} disabled={busy} />
-          <button className="btn gold wide" disabled={busy || code.length < 4} onClick={confirm}>
-            {t("confirm")}
-          </button>
-        </div>
-      )}
-    </div>
   );
 }
 

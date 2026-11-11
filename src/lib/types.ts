@@ -140,10 +140,7 @@ export interface Notif {
   unread: boolean;
 }
 export interface AuthStart {
-  status: "code_sent" | "need_email" | "new" | "signed_in";
+  status: "new" | "signed_in";
   customerToken?: string;
   account?: Account;
-  challengeId?: string;
-  sentTo?: string;
-  canChangeEmail?: boolean;
 }
