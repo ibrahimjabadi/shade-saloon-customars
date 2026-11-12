@@ -109,7 +109,7 @@ function BookingCard({ b }: { b: Booking }) {
       <div className="bk-top">
         <div className="bk-date">
           <b className="num">{new Date(b.start).getDate()}</b>
-          <small>{dayLabel(b.start, lang, { month: "short" })}</small>
+          <small>{dayLabel(b.start, lang, { month: "short", year: "numeric" })}</small>
         </div>
         <div className="grow" style={{ minWidth: 0 }}>
           <b className="bk-when">

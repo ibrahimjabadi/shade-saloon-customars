@@ -35,7 +35,16 @@ export function dayLabel(
   opts: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" },
 ) {
   const d = typeof date === "string" ? new Date(date.length === 10 ? `${date}T12:00:00` : date) : date;
-  return d.toLocaleDateString(loc(lang), { ...opts, calendar: "gregory" });
+  // Dates are plain numbers everywhere (owner, 2026-11-12): 12/11/2026, never
+  // month names or Arabic-Indic digits. Only the weekday stays a word.
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const nums = [
+    opts.day ? p2(d.getDate()) : "",
+    opts.month ? p2(d.getMonth() + 1) : "",
+    opts.year ? String(d.getFullYear()) : "",
+  ].filter(Boolean);
+  const wd = opts.weekday ? d.toLocaleDateString(loc(lang), { weekday: opts.weekday, calendar: "gregory" }) : "";
+  return [wd, nums.join("/")].filter(Boolean).join(lang === "ar" ? " " : ", ");
 }
 export function shortDay(date: string, lang: Lang) {
   return dayLabel(date, lang, { weekday: "short" });
