@@ -1267,3 +1267,46 @@
 [dir="ltr"] .list-row > .i:last-child {
   transform: scaleX(-1);
 }
+
+/* ---------- install sheet (opened by the ?install link) ---------- */
+.install {
+  display: grid;
+  gap: 14px;
+  padding: 4px 0 8px;
+  text-align: center;
+}
+.install-icon {
+  width: 84px;
+  height: 84px;
+  border-radius: 20px;
+  margin: 4px auto 0;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+.install-lead {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.7;
+}
+.install-steps {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  text-align: start;
+  line-height: 1.9;
+}
+ol.install-steps {
+  padding-inline-start: 34px;
+}
+.install-steps li svg {
+  vertical-align: -3px;
+  color: var(--gold-text);
+}
+.install-note {
+  margin: -4px 0 0;
+  font-size: 13px;
+}
+.install .btn.block {
+  width: 100%;
+}

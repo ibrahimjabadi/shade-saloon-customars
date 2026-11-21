@@ -10,6 +10,8 @@
   // phones only, not the website on a computer (or a tablet). The preview
   // page's phone frames ask for it with ?platform=ios|android.
   var forced = new URLSearchParams(location.search).get("platform");
+  // the install link (?install) goes straight to the install window
+  if (new URLSearchParams(location.search).has("install")) return;
   var phone = forced ? forced === "ios" || forced === "android" : /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent);
   if (!phone) return;
   try {

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { Icon } from "./components/Icon";
 import { Empty, Loading, Toast } from "./components/ui";
+import { clearInstallParam, isStandalone, wantsInstall } from "./lib/install";
 import { haptic } from "./lib/platform";
 import { useApp, useT, type Tab } from "./store/app";
 import { Home } from "./screens/Home";
@@ -24,6 +25,7 @@ const Reschedule = named(loaders.bookings, "Reschedule");
 const Review = named(loaders.bookings, "Review");
 const Explore = named(loaders.explore, "Explore");
 const Notifications = named(loaders.notifications, "Notifications");
+const Install = lazy(() => import("./screens/Install").then((m) => ({ default: m.Install })));
 function prefetch() {
   const go = () => Object.values(loaders).forEach((load) => load().catch(() => {}));
   const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
@@ -48,6 +50,9 @@ export function App() {
   const [offline, setOffline] = useState(!navigator.onLine);
   const [scrolled, setScrolled] = useState(false);
   const [notifs, setNotifs] = useState(false);
+  // Opened from the install link (…/customer-app/?install) and not yet installed.
+  const [install, setInstall] = useState(() => wantsInstall() && !isStandalone());
+  useEffect(clearInstallParam, []);
 
   useEffect(() => {
     void boot();
@@ -142,6 +147,7 @@ export function App() {
         {flow?.kind === "reschedule" && <Reschedule booking={flow.booking} />}
         {flow?.kind === "review" && <Review booking={flow.booking} />}
         {notifs && <Notifications onClose={() => setNotifs(false)} />}
+        {ready && install && !flow && <Install onClose={() => setInstall(false)} />}
       </Suspense>
       <Toast />
     </>
