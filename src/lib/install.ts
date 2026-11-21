@@ -51,6 +51,24 @@ export function installKind(): InstallKind {
   return "menu";
 }
 
+/** Where the Share button is on this iPhone/iPad, so the steps (and the
+ * arrow) point at the right place:
+ *  - "s26": Safari on iOS 26+ (default compact bar): «•••» at the bottom
+ *    corner, Share inside it. iOS 26 still reports OS 18_6 in the user
+ *    agent, so the Safari version (Version/26) is what tells it apart.
+ *  - "s18": older Safari on iPhone: Share in the middle of the bottom bar.
+ *  - "top": iPad, or Chrome/Edge/Firefox on iPhone: Share at the top. */
+export type IosLayout = "s26" | "s18" | "top";
+export function iosLayout(): IosLayout {
+  const ua = navigator.userAgent;
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ipad || /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) return "top";
+  const v = Number(/Version\/(\d+)/.exec(ua)?.[1] || 0);
+  return v >= 26 ? "s26" : "s18";
+}
+/** Safari's bottom bar is mirrored when the phone itself is in Arabic. */
+export const phoneIsRtl = () => /^(ar|he|fa|ur)(-|_|$)/i.test(navigator.language || "");
+
 /** Opens the browser's install window; true when the person accepted. */
 export async function promptInstall() {
   if (!deferred) return false;
