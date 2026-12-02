@@ -1,77 +1,82 @@
 const express = require("express");
-const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// This app has no business logic of its own — it's a React SPA shell (a
-// unified bottom-tab-bar app: Home / My Bookings / Profile) calling the main
-// SHADI SALOON backend (configured in public/config.js) over the network.
-// Nothing here reads or writes any data directly. `npm run build` compiles
-// src/ + index.html into dist/ via Vite; this server only ever serves that
-// build output, never src/ directly. The legacy branch.html/customer.html/
-// branch.js/customer.js pages, and later the original vanilla-JS app.html/
-// app.js/app.css/i18n.js (superseded by the React rewrite, kept for
-// reference in legacy-vanilla-app/), were removed from here for the same
-// reason: anything reachable through express.static keeps serving forever
-// once it's forgotten about, even after the real app has moved on. Do not
-// add stand-alone files under public/ unless they're meant to ship in dist/
-// as-is (Vite copies public/ verbatim) — there is no routing indirection to
-// rely on to keep something unreachable.
+// UNIFIED (2026-12-02): the SHADI SALOON customer app now lives in ONE place
+// — the main backend (shadi-saloon-webapp) under /customer-app/, which the
+// native iOS/Android shells already open and which holds the single, always-
+// current build. This standalone Render service used to serve its own copy
+// of the app; keeping two copies meant they silently diverged (one even
+// carried a service worker the other didn't), which is exactly the breakage
+// we hit. So this service no longer serves the app at all: it 302-redirects
+// every request to the backend copy, and it hands out a self-destroying
+// service worker so any device still running the OLD cached app here
+// unregisters it, clears its caches, and reloads onto the redirect.
 //
-// NOTE — this app is ALSO merged into the main SHADI SALOON backend repo,
-// served there under /customer-app/ on that repo's paid/always-on Render
-// service instead of this one's free (sleeps-when-idle) service. This
-// server.js is what THAT free standalone service runs; it's independent of
-// the merged copy. To refresh the merged copy after a change here: in the
-// backend repo, `VITE_BASE_PATH=/customer-app/ npm run build -- --outDir
-// dist-merged` (run from this repo), fix dist-merged/config.js
-// (SHADI_API_BASE = "") and dist-merged/manifest.json (start_url + every
-// icon src prefixed with /customer-app/), then copy dist-merged/* over the
-// backend repo's public/customer-app/ and commit there — see the matching
-// comment in that repo's server.js (near its /customer-app/* routes) for
-// the receiving end of this process.
-const DIST_DIR = path.join(__dirname, "dist");
+// Deleting this service entirely would also work, but the old URL
+// (shadi-saloon-customer-app.onrender.com) is kept alive as a redirect so
+// existing bookmarks, shared links and web-installed PWAs don't break.
+const TARGET = "https://shadi-saloon-webapp.onrender.com/customer-app/";
 
-app.use((req,res,next)=>{
-  res.setHeader("X-Content-Type-Options","nosniff");
-  res.setHeader("X-Frame-Options","SAMEORIGIN");
-  res.setHeader("Referrer-Policy","strict-origin-when-cross-origin");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   next();
 });
 
-// config.js is the one file people edit by hand and need to see take effect
-// immediately — never let the browser (or a service worker) serve a stale
-// cached copy of it.
-app.get("/config.js",(req,res)=>{
-  res.setHeader("Cache-Control","no-store, no-cache, must-revalidate");
-  res.sendFile(path.join(DIST_DIR,"config.js"));
+// A kill-switch service worker. Older visitors to this origin may still have
+// the previous caching service worker registered and in control, which can
+// serve a stale (now blank) shell and would also swallow the redirect below.
+// Because sw.js is served no-store, the browser re-fetches it on the next
+// navigation; these new bytes install as an update, and on activate it
+// unregisters itself, deletes every cache, and reloads each open page — which
+// then has no service worker, hits the server, and follows the redirect.
+const KILL_SW = `
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    try { await self.registration.unregister(); } catch (e) {}
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch (e) {}
+    const clients = await self.clients.matchAll({ type: 'window' });
+    for (const c of clients) { try { c.navigate(c.url); } catch (e) {} }
+  })());
+});
+// Never intercept anything while this worker is briefly alive: pass through.
+self.addEventListener('fetch', () => {});
+`.trim();
+
+app.get("/sw.js", (req, res) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.type("application/javascript").send(KILL_SW);
 });
 
-// Vite content-hashes everything under dist/app-build/ (e.g.
-// index-a1b2c3.js) — a new build always produces new filenames, so these can
-// be cached indefinitely with no staleness risk. Everything else (index.html,
-// config.js, manifest.json, and the unhashed icons/logo under /assets/) stays
-// on normal/no caching via the routes above/below instead.
-app.use("/app-build", express.static(path.join(DIST_DIR, "app-build"), { immutable: true, maxAge: "1y" }));
+app.get("/health", (req, res) => res.status(200).type("text/plain").send("OK"));
 
-app.use(express.static(DIST_DIR));
+// Everything else → the one canonical app on the backend. The install link
+// (/install, /download, or any ?install) opens the install sheet there; any
+// other query string is carried over as-is.
+app.get("*", (req, res) => {
+  const wantsInstall = req.path === "/install" || req.path === "/download" || "install" in req.query;
+  const search = req._parsedUrl && req._parsedUrl.search ? req._parsedUrl.search : "";
+  res.redirect(302, TARGET + (wantsInstall ? "?install" : search));
+});
 
-app.get("/health",(req,res)=>res.status(200).type("text/plain").send("OK"));
-
-app.get("/customer",(req,res)=>res.sendFile(path.join(DIST_DIR,"index.html")));
-app.get("/branches",(req,res)=>res.sendFile(path.join(DIST_DIR,"index.html")));
-app.get("/branch",(req,res)=>res.sendFile(path.join(DIST_DIR,"index.html")));
-app.get("/branch/:id",(req,res)=>res.sendFile(path.join(DIST_DIR,"index.html")));
-app.get("/barber/:id",(req,res)=>res.sendFile(path.join(DIST_DIR,"index.html")));
-app.get("/",(req,res)=>res.sendFile(path.join(DIST_DIR,"index.html")));
-app.get("*",(req,res)=>res.sendFile(path.join(DIST_DIR,"index.html")));
-
-app.use((err,req,res,next)=>{
+app.use((err, req, res, next) => {
   console.error("Unhandled request error:", err);
-  if(res.headersSent) return next(err);
-  res.status(500).json({error:"Internal server error"});
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: "Internal server error" });
 });
-process.on("uncaughtException",(err)=>{ console.error("Uncaught exception — restarting process:", err); process.exit(1); });
-process.on("unhandledRejection",(reason)=>{ console.error("Unhandled promise rejection — restarting process:", reason); process.exit(1); });
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught exception — restarting process:", err);
+  process.exit(1);
+});
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection — restarting process:", reason);
+  process.exit(1);
+});
 
-app.listen(PORT,()=>console.log(`SHADI SALOON customer app running on http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`SHADI SALOON customer app (redirect → ${TARGET}) running on http://localhost:${PORT}`));

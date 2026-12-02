@@ -3,6 +3,8 @@ services:
     name: shadi-saloon-customer-app
     env: node
     plan: free
-    buildCommand: npm install && npm run build
+    # This service only redirects to the backend copy now (see server.js) —
+    # it no longer serves a built app, so no Vite build is needed.
+    buildCommand: npm install
     startCommand: npm start
     autoDeploy: true
