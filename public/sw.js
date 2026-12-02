@@ -1,4 +1,12 @@
-const CACHE = 'shadi-customer-app';
+// Bump this name to force every device to install a fresh service worker and
+// purge the previous cache on activate (the handler below deletes every cache
+// whose key !== CACHE). Needed when an OLDER service worker on a device is
+// serving a stale app shell that points at content-hashed bundles a new
+// deploy has since deleted — which shows up as a blank white page. Changing
+// these bytes makes the browser treat sw.js as updated on the next
+// navigation, so the stale cache is cleared and the network-first shell
+// fetches the current index.html.
+const CACHE = 'shadi-customer-app-v4';
 
 // Live data (branches, services, availability, bookings...) must never be
 // served from cache: a stale "available slot" or stale booking list is
