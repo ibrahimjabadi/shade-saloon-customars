@@ -41,6 +41,25 @@ export function isStandalone() {
   );
 }
 
+/** A phone/tablet (iPhone, iPad, Android), where the app can live on the
+ * home screen. Honors the ?platform= override the preview page uses, and
+ * falls back to the user agent. Computers return false. */
+export function isMobileDevice() {
+  const forced = document.documentElement.dataset.platform;
+  if (forced === "ios" || forced === "android") return true;
+  if (forced === "desktop") return false;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  return ios || /Android/i.test(ua);
+}
+
+/** On a phone, booking is only allowed from the installed app: so when we're
+ * on a phone and not running as the installed app, a booking must send the
+ * person to install first. On computers it never blocks. */
+export function bookingNeedsInstall() {
+  return isMobileDevice() && !isStandalone();
+}
+
 export type InstallKind = "prompt" | "ios" | "inapp" | "menu";
 export function installKind(): InstallKind {
   const ua = navigator.userAgent;

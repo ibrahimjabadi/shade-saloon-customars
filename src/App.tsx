@@ -46,7 +46,21 @@ const TABS: [Tab, string, "tabHome" | "tabBook" | "tabBookings" | "tabExplore" |
 // full-screen flow is up (booking, reschedule, review).
 export function App() {
   const t = useT();
-  const { ready, bootError, boot, tab, go, flow, account, unread, setLang, lang, settings } = useApp();
+  const {
+    ready,
+    bootError,
+    boot,
+    tab,
+    go,
+    flow,
+    account,
+    unread,
+    setLang,
+    lang,
+    settings,
+    needInstall,
+    clearNeedInstall,
+  } = useApp();
   const [offline, setOffline] = useState(!navigator.onLine);
   const [scrolled, setScrolled] = useState(false);
   const [notifs, setNotifs] = useState(false);
@@ -147,7 +161,13 @@ export function App() {
         {flow?.kind === "reschedule" && <Reschedule booking={flow.booking} />}
         {flow?.kind === "review" && <Review booking={flow.booking} />}
         {notifs && <Notifications onClose={() => setNotifs(false)} />}
-        {ready && install && !flow && <Install onClose={() => setInstall(false)} />}
+        {ready &&
+          !flow &&
+          (needInstall ? (
+            <Install reason="book" onClose={clearNeedInstall} />
+          ) : install ? (
+            <Install onClose={() => setInstall(false)} />
+          ) : null)}
       </Suspense>
       <Toast />
     </>

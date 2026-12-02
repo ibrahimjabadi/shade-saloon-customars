@@ -14,7 +14,7 @@ import { useApp, useT } from "../store/app";
 
 /** Opened by the install link: one button on Chrome/Edge, the Share-menu
  * steps on iPhone, and "open it in a real browser" inside Instagram etc. */
-export function Install({ onClose }: { onClose: () => void }) {
+export function Install({ onClose, reason }: { onClose: () => void; reason?: "book" }) {
   const t = useT();
   const say = useApp((s) => s.say);
   const [, bump] = useState(0);
@@ -43,7 +43,7 @@ export function Install({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Sheet title={t("installTitle")} onClose={onClose} tall={false}>
+    <Sheet title={reason === "book" ? t("installToBookTitle") : t("installTitle")} onClose={onClose} tall={false}>
       <div className={`install ${kind === "ios" ? "compact" : ""}`}>
         <img className="install-icon" src={`${import.meta.env.BASE_URL}assets/icon-192.png`} alt="" />
         {done ? (
@@ -57,7 +57,7 @@ export function Install({ onClose }: { onClose: () => void }) {
           </>
         ) : (
           <>
-            <p className="install-lead">{t("installSub")}</p>
+            <p className="install-lead">{reason === "book" ? t("installToBookSub") : t("installSub")}</p>
             {kind === "prompt" && canPrompt() && (
               <button className="btn gold block" onClick={install}>
                 <Icon name="download" size={18} /> {t("installBtn")}

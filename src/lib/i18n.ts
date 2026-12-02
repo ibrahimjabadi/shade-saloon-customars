@@ -29,6 +29,8 @@ const ar = {
   installBtn: "تثبيت التطبيق",
   installDone: "تم التثبيت، وأصبحت أيقونة التطبيق على الشاشة الرئيسية.",
   installLater: "لاحقًا",
+  installToBookTitle: "ثبّت التطبيق عشان تحجز",
+  installToBookSub: "الحجز صار بس من تطبيق شادي صالون على موبايلك. ثبّته على شاشتك، وبترجع تحجز بلمسة.",
   iosStep1: "الضغط على زر المشاركة في منتصف الشريط السفلي",
   iosTopStep1: "الضغط على زر المشاركة في أعلى الشاشة بجانب العنوان",
   iosStep2: "التمرير للأسفل واختيار",
@@ -42,7 +44,8 @@ const ar = {
   iosNote: "إن لم يظهر الخيار، فيُرجى فتح الرابط في متصفح Safari.",
   menuStep1: "فتح قائمة المتصفح",
   menuStep2: "اختيار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
-  inappNote: "هذا المتصفح لا يدعم التثبيت. يُرجى نسخ الرابط وفتحه في Chrome أو Safari، أو اختيار «فتح في المتصفح» من القائمة.",
+  inappNote:
+    "هذا المتصفح لا يدعم التثبيت. يُرجى نسخ الرابط وفتحه في Chrome أو Safari، أو اختيار «فتح في المتصفح» من القائمة.",
   installCopy: "نسخ الرابط",
   installCopied: "تم نسخ الرابط",
   // home
@@ -271,6 +274,9 @@ const en: Partial<Dict> = {
   installBtn: "Install app",
   installDone: "Installed — the app icon is now on your home screen.",
   installLater: "Later",
+  installToBookTitle: "Install the app to book",
+  installToBookSub:
+    "Booking is only available in the Shadi Saloon app on your phone. Install it, then book in one tap.",
   iosStep1: "Tap the Share button in the middle of the bottom bar",
   iosTopStep1: "Tap the Share button at the top, next to the address",
   iosStep2: "Scroll down and choose",
@@ -284,7 +290,8 @@ const en: Partial<Dict> = {
   iosNote: "If the option isn't there, open this link in Safari.",
   menuStep1: "Open the browser menu",
   menuStep2: "Choose “Install app” or “Add to Home screen”.",
-  inappNote: "This browser can't install apps. Copy the link and open it in Chrome or Safari, or choose “Open in browser” from the menu.",
+  inappNote:
+    "This browser can't install apps. Copy the link and open it in Chrome or Safari, or choose “Open in browser” from the menu.",
   installCopy: "Copy link",
   installCopied: "Link copied",
   hello: "Hi",

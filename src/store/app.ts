@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { api, getToken, setToken, setUnauthorizedHandler } from "../lib/api";
+import { bookingNeedsInstall } from "../lib/install";
 import { translate, type Lang, type TKey } from "../lib/i18n";
 import type { Account, Barber, Booking, Branch, Service, Settings } from "../lib/types";
 
@@ -53,6 +54,8 @@ interface State {
   flow: Flow;
   open: (f: Flow) => void;
   closeFlow: () => void;
+  needInstall: boolean;
+  clearNeedInstall: () => void;
   bookings: Booking[] | null;
   bookingsError: string;
   loadBookings: () => Promise<void>;
@@ -116,7 +119,10 @@ export const useApp = create<State>()((set, get) => ({
         ready: true,
       });
       applyAccent(d.settings?.customerPortalTheme?.accentColor);
-      if (linkBarber) set({ flow: { kind: "book", barberId: linkBarber.id } });
+      if (linkBarber) {
+        if (bookingNeedsInstall()) set({ needInstall: true });
+        else set({ flow: { kind: "book", barberId: linkBarber.id } });
+      }
       if (getToken()) {
         try {
           const a = await api<Account>("/api/customer/me");
@@ -149,6 +155,12 @@ export const useApp = create<State>()((set, get) => ({
   tab: "home",
   go: (tab) => {
     if (tab === "book") {
+      // On a phone, booking is only from the installed app: send them to
+      // install first instead of opening the flow.
+      if (bookingNeedsInstall()) {
+        set({ needInstall: true });
+        return;
+      }
       set({ flow: { kind: "book" } });
       return;
     }
@@ -157,8 +169,17 @@ export const useApp = create<State>()((set, get) => ({
     if (tab === "bookings") void get().loadBookings();
   },
   flow: null,
-  open: (flow) => set({ flow }),
+  open: (flow) => {
+    // Any booking opened from a phone browser is gated to the install screen.
+    if (flow?.kind === "book" && bookingNeedsInstall()) {
+      set({ needInstall: true });
+      return;
+    }
+    set({ flow });
+  },
   closeFlow: () => set({ flow: null }),
+  needInstall: false,
+  clearNeedInstall: () => set({ needInstall: false }),
 
   bookings: null,
   bookingsError: "",

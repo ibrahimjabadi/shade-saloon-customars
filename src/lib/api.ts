@@ -4,6 +4,12 @@
 // as-is; a failed fetch (offline, DNS) is its own NetworkError so it can
 // get its own message. A 401 on a signed-in request means the session is
 // gone: the app signs out locally.
+//
+// Every request carries x-app-standalone ("1" when the app runs as the
+// installed PWA), so the server can gate phone bookings to the installed
+// app — see customer-portal.routes.js.
+import { isStandalone } from "./install";
+
 declare global {
   interface Window {
     SHADI_API_BASE?: string;
@@ -55,7 +61,11 @@ export async function api<T>(
   try {
     res = await fetch(BASE + path, {
       method: opts.method || (opts.body !== undefined ? "POST" : "GET"),
-      headers: { "Content-Type": "application/json", ...(token ? { "x-customer-token": token } : {}) },
+      headers: {
+        "Content-Type": "application/json",
+        "x-app-standalone": isStandalone() ? "1" : "0",
+        ...(token ? { "x-customer-token": token } : {}),
+      },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       signal: opts.signal,
     });
